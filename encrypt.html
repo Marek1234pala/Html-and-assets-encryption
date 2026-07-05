@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Encrypt a static HTML page</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+</head>
+<body>
+
+<h1>Encrypt a page</h1>
+<p>Generate an encrypted.html file ready for GitHub Pages</p>
+
+<div>
+  <label>HTML file to encrypt</label><br>
+  <input type="file" id="fileInput" accept=".html" />
+</div>
+
+<div>
+  <label>assets/ folder</label><br>
+  <input type="file" id="assetsInput" webkitdirectory multiple />
+</div>
+
+<div>
+  <label>Password</label><br>
+  <input type="password" id="pwd" placeholder="Credentials ..." autocomplete="off" />
+</div>
+
+<button id="btn" onclick="go()">Cypher &amp; Download</button>
+
+<p id="ok" style="display:none;">encrypted.html downloaded !</p>
+<p id="err" style="display:none;"><span id="errMsg">Error.</span></p>
+
+<p>Made by <a href="https://github.com/Marek1234pala">Marek1234pala</a></p>
+
+<script>
+  const LOCKED_TEMPLATE = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secured Access</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"><\/script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Inter, sans-serif;
+      background: #0f0f0f;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background: repeating-linear-gradient(
+        45deg, transparent, transparent 40px,
+        rgba(245,208,32,.04) 40px, rgba(245,208,32,.04) 80px
+      );
+      animation: bgScroll 12s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes bgScroll {
+      from { background-position: 0 0; }
+      to   { background-position: 113px 113px; }
+    }
+    .card {
+      background: #161616;
+      border: 1px solid #2a2a2a;
+      border-radius: 20px;
+      padding: 3rem 2.5rem 2.5rem;
+      width: min(420px, 92vw);
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0,0,0,.7);
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 4px;
+      background: linear-gradient(90deg, #E8072A 0%, #F5D020 50%, #E8072A 100%);
+      background-size: 200%;
+      animation: shimmer 3s linear infinite;
+    }
+    @keyframes shimmer {
+      from { background-position: 0% center; }
+      to   { background-position: 200% center; }
+    }
+    .logo { width: 120px; height: auto; margin-bottom: 1.5rem; filter: drop-shadow(0 0 16px rgba(245,208,32,.3)); }
+    h1 { font-size: 1.5rem; font-weight: 800; color: #F5D020; margin-bottom: 0.4rem; letter-spacing: -0.01em; }
+    .subtitle { font-size: 0.85rem; color: #666; margin-bottom: 2rem; }
+    .lock-icon { font-size: 2.5rem; margin-bottom: 1.5rem; display: block; animation: pulse 2.5s ease-in-out infinite; }
+    @keyframes pulse {
+      0%,100% { transform: scale(1); opacity: 1; }
+      50%      { transform: scale(1.1); opacity: 0.7; }
+    }
+    .input-wrap { position: relative; margin-bottom: 1rem; }
+    .input-wrap input {
+      width: 100%; background: #1f1f1f; border: 2px solid #333;
+      border-radius: 10px; padding: 0.9rem 3rem 0.9rem 1.2rem;
+      font-size: 1rem; color: #fff; outline: none; letter-spacing: 0.15em;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .input-wrap input::placeholder { color: #444; letter-spacing: 0; }
+    .input-wrap input:focus { border-color: #F5D020; box-shadow: 0 0 0 3px rgba(245,208,32,.12); }
+    .input-wrap input.error { border-color: #E8072A; box-shadow: 0 0 0 3px rgba(232,7,42,.12); animation: shake .4s ease; }
+    @keyframes shake {
+      0%,100%{ transform:translateX(0); }
+      20%    { transform:translateX(-8px); }
+      40%    { transform:translateX(8px); }
+      60%    { transform:translateX(-5px); }
+      80%    { transform:translateX(5px); }
+    }
+    .toggle-eye {
+      position: absolute; right: 1rem; top: 50%; transform: translateY(-50%);
+      cursor: pointer; font-size: 1.1rem; color: #555; user-select: none; transition: color .2s;
+    }
+    .toggle-eye:hover { color: #F5D020; }
+    .btn {
+      width: 100%; padding: 0.9rem; background: #F5D020; color: #111;
+      font-size: 1rem; font-weight: 800; border: none; border-radius: 10px;
+      cursor: pointer; letter-spacing: 0.03em; text-transform: uppercase;
+      transition: background .2s, transform .1s, box-shadow .2s;
+    }
+    .btn:hover   { background: #ffd800; box-shadow: 0 4px 20px rgba(245,208,32,.35); }
+    .btn:active  { transform: scale(.98); }
+    .btn:disabled { background: #333; color: #666; cursor: not-allowed; }
+    .error-msg {
+      margin-top: 0.9rem; font-size: 0.82rem; color: #E8072A;
+      display: none; align-items: center; justify-content: center; gap: 0.4rem;
+    }
+    .error-msg.show { display: flex; }
+    .hint { margin-top: 1.5rem; font-size: 0.75rem; color: #333; }
+    .spinner {
+      display: none; width: 20px; height: 20px;
+      border: 2px solid #111; border-top-color: transparent;
+      border-radius: 50%; animation: spin .6s linear infinite; margin: 0 auto;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .btn.loading .btn-label { display: none; }
+    .btn.loading .spinner   { display: block; }
+  </style>
+</head>
+<body>
+<div class="card">
+  <span class="lock-icon">&#x1F512;</span>
+  <div class="input-wrap">
+    <input type="password" id="pwd" placeholder="Credentials ..."
+           autocomplete="off" spellcheck="false" autofocus />
+    <span class="toggle-eye" id="eye" title="Show/hide">&#x1F441;</span>
+  </div>
+  <button class="btn" id="btn" onclick="unlock()">
+    <span class="btn-label">Access</span>
+    <div class="spinner"></div>
+  </button>
+  <div class="error-msg" id="errMsg">
+    <span>&#x274C;</span> Incorrect password &mdash; try again.
+  </div>
+  <p class="hint">This page is encrypted &middot; AES-256</p>
+</div>
+<script>
+  const ENCRYPTED = "%%PAYLOAD%%";
+  const input = document.getElementById('pwd');
+  const errEl = document.getElementById('errMsg');
+  const btn   = document.getElementById('btn');
+  document.getElementById('eye').addEventListener('click', () => {
+    input.type = input.type === 'password' ? 'text' : 'password';
+    input.focus();
+  });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
+  input.addEventListener('input', () => { input.classList.remove('error'); errEl.classList.remove('show'); });
+  function unlock() {
+    const pwd = input.value.trim();
+    if (!pwd) { showError(); return; }
+    btn.classList.add('loading');
+    btn.disabled = true;
+    setTimeout(() => {
+      try {
+        const decrypted = CryptoJS.AES.decrypt(ENCRYPTED, pwd);
+        let html = decrypted.toString(CryptoJS.enc.Utf8);
+        if (!html || html.length < 200 || !html.includes('<!DOCTYPE')) throw new Error('bad');
+        document.open('text/html');
+        document.write(html);
+        document.close();
+      } catch(e) {
+        btn.classList.remove('loading');
+        btn.disabled = false;
+        showError();
+      }
+    }, 80);
+  }
+  function showError() { input.classList.add('error'); errEl.classList.add('show'); input.select(); }
+<\/script>
+</body>
+</html>
+`;
+
+  function readAsDataURL(file) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload  = e => resolve(e.target.result);
+      r.onerror = reject;
+      r.readAsDataURL(file);
+    });
+  }
+  async function go() {
+    const fileEl   = document.getElementById('fileInput');
+    const assetsEl = document.getElementById('assetsInput');
+    const pwd      = document.getElementById('pwd').value;
+    const okEl     = document.getElementById('ok');
+    const errEl    = document.getElementById('err');
+    const btn      = document.getElementById('btn');
+
+    okEl.style.display  = 'none';
+    errEl.style.display = 'none';
+
+    if (!fileEl.files.length) { showErr('Sélectionne un fichier HTML.'); return; }
+    if (!pwd)                  { showErr('Entre le mot de passe.');       return; }
+
+    btn.disabled    = true;
+    btn.textContent = 'Chiffrement…';
+
+    try {
+      let content = await fileEl.files[0].text();
+      const assetFiles = Array.from(assetsEl.files).filter(f =>
+        /\.(png|jpg|jpeg|gif|webp|svg|ico)$/i.test(f.name)
+      );
+      for (const f of assetFiles) {
+        const key     = f.webkitRelativePath || f.name;
+        const dataUrl = await readAsDataURL(f);
+        content = content.split(`src="${key}"`).join(`src="${dataUrl}"`);
+        content = content.split(`data-img="${key}"`).join(`data-img="${dataUrl}"`);
+      }
+      const encrypted = CryptoJS.AES.encrypt(content, pwd).toString();
+      const output = LOCKED_TEMPLATE.replace('%%PAYLOAD%%', encrypted);
+      const blob = new Blob([output], { type: 'text/html; charset=utf-8' });
+      const a    = document.createElement('a');
+      a.href     = URL.createObjectURL(blob);
+      a.download = 'encrypted.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(a.href);
+      okEl.style.display = 'block';
+    } catch(e) {
+      showErr('Error : ' + e.message);
+    }
+
+    btn.disabled    = false;
+    btn.textContent = 'Encrypt and Download';
+  }
+
+  function showErr(msg) {
+    document.getElementById('errMsg').textContent = msg;
+    document.getElementById('err').style.display = 'block';
+  }
+</script>
+</body>
+</html>
